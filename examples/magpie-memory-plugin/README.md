@@ -92,6 +92,9 @@ remain disabled when upgrading. Tools and capture now default to enabled.
 Only requests classified by Magpie as `local` or `magpie-key` use this file's
 identity. Shared/remote and unknown origins, title/compaction utilities,
 explicit auxiliary/subagent requests and bypassed sessions skip the hooks.
+Set `OPENVIKING_CAPTURE_GATEWAY_KEYS=1` to also admit `gateway-key` origins
+(e.g. remote agents calling the gateway with a gateway key they were issued);
+unset keeps the original whitelist.
 Set `bypassSession` or `bypassSessionPatterns` to bypass a session ID or cwd.
 
 On a new user turn the shared flow reads profile and relevant context in

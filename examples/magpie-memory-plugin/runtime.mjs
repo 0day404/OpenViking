@@ -71,8 +71,20 @@ async function recall(body, ctx, cfg, payload, conversation, startedAt) {
   return output.body;
 }
 
+// Owner-issued gateway keys arrive as `gateway-key` origins, which are skipped
+// by default together with shared keys and forwarded traffic. Setting
+// OPENVIKING_CAPTURE_GATEWAY_KEYS=1 opts this deployment into recalling and
+// capturing those requests too (e.g. a remote agent calling the gateway with a
+// gateway key it was issued). Unset or 0/false/off/no keeps the original list.
+export function memoryOrigins(env = process.env) {
+  const optIn = (env.OPENVIKING_CAPTURE_GATEWAY_KEYS || "").trim().toLowerCase();
+  return optIn && !["0", "false", "off", "no"].includes(optIn)
+    ? ["local", "magpie-key", "gateway-key"]
+    : ["local", "magpie-key"];
+}
+
 export async function recallRequest(body, original, env = process.env, resolvedConfig, startedAt = performance.now()) {
-  if (!["local", "magpie-key"].includes(original.origin)) { original.report?.("unbound", 0); return; }
+  if (!memoryOrigins(env).includes(original.origin)) { original.report?.("unbound", 0); return; }
   if (isAuxiliaryRequest(body, original)) { original.report?.("skipped", 0); return; }
   try {
     const cfg = resolvedConfig || await loadConfig(env, original.options || {});

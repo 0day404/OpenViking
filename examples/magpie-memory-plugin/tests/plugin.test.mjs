@@ -250,6 +250,22 @@ test("shared, forwarded and unknown callers cannot receive owner memories", asyn
   assert.ok(await recallRequest(body(), context({ origin: "magpie-key" }), f.env));
 });
 
+test("OPENVIKING_CAPTURE_GATEWAY_KEYS opts gateway-key origins in without admitting others", async (t) => {
+  const f = await fixture(t);
+  const opted = { ...f.env, OPENVIKING_CAPTURE_GATEWAY_KEYS: "1" };
+  assert.ok(await recallRequest(body(), context({ origin: "gateway-key" }), opted));
+  for (const origin of ["remote", "", undefined]) {
+    const ctx = context({ origin });
+    assert.equal(await recallRequest(body(), ctx, opted), undefined);
+    assert.deepEqual(ctx.reports, [["unbound", 0]]);
+  }
+  for (const off of ["", "0", "false", "off", "no"]) {
+    const ctx = context({ origin: "gateway-key" });
+    assert.equal(await recallRequest(body(), ctx, { ...f.env, OPENVIKING_CAPTURE_GATEWAY_KEYS: off }), undefined);
+    assert.deepEqual(ctx.reports, [["unbound", 0]]);
+  }
+});
+
 for (const protocol of ["chat", "responses", "anthropic", "gemini"]) {
   test(`${protocol}: preserves system context, multimodal/tool data and avoids duplicate injection`, () => {
     const input = {
